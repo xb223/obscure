@@ -9,8 +9,10 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/obscure-toolkit/obscure/internal/engine"
+	"github.com/obscure-toolkit/obscure/internal/led"
 	"github.com/obscure-toolkit/obscure/internal/policy"
 	"github.com/obscure-toolkit/obscure/internal/system"
 )
@@ -32,6 +34,7 @@ type globals struct {
 	noPackages    bool
 	sandbox       string
 	timeout       int
+	ledURL        string
 }
 
 func main() {
@@ -40,7 +43,15 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
-	g := &globals{config: defaultConfigPath, timeout: int(engine.WatchdogTimeout.Seconds())}
+	g := &globals{
+		config:  defaultConfigPath,
+		timeout: int(engine.WatchdogTimeout.Seconds()),
+		ledURL:  led.DefaultURL,
+	}
+	if url := os.Getenv("DOIT_LED_URL"); url != "" {
+		g.ledURL = url
+	}
+
 	global := flag.NewFlagSet("obscure", flag.ContinueOnError)
 	global.SetOutput(io.Discard)
 	addGlobalFlags(global, g)
@@ -95,6 +106,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return cmdRender(ctx, g, out, cmdArgs, stderr)
 	case "explain":
 		return cmdExplain(ctx, g, out, cmdArgs, stderr)
+	case "led":
+		return cmdLED(g, cmdArgs, stdout, stderr)
 	case "sandbox-run":
 		return cmdSandboxRun(cmdArgs, stderr)
 	default:
@@ -116,6 +129,7 @@ func addGlobalFlags(fs *flag.FlagSet, g *globals) {
 	fs.BoolVar(&g.noPackages, "no-packages", false, "never install packages")
 	fs.StringVar(&g.sandbox, "sandbox", "", "limit the operation to one sandbox")
 	fs.IntVar(&g.timeout, "timeout", g.timeout, "watchdog grace period in seconds")
+	fs.StringVar(&g.ledURL, "led-url", g.ledURL, "ESP32 LED base URL")
 }
 
 func newEngine(g *globals, stdout, stderr io.Writer) *engine.Engine {
@@ -151,6 +165,22 @@ func scopeFrom(g *globals) engine.Scope {
 	return engine.FullScope()
 }
 
+func cmdLED(g *globals, args []string, stdout, stderr io.Writer) int {
+	if len(args) != 1 {
+		fmt.Fprintln(stderr, "doit: led requires one color: red, yellow, green, or off")
+		return 2
+	}
+
+	color := args[0]
+	if err := led.Set(g.ledURL, color, 3*time.Second); err != nil {
+		fmt.Fprintln(stderr, "doit:", err)
+		return 1
+	}
+
+	fmt.Fprintf(stdout, "ok: LED set to %s\n", color)
+	return 0
+}
+
 func printHelp(w io.Writer) {
 	fmt.Fprint(w, `obscure - policy-driven Debian security and privacy toolkit
 
@@ -169,6 +199,7 @@ Commands:
   isolate     apply only one sandbox (same as apply --sandbox NAME)
   render      render managed files without touching the host
   explain     explain what the policy asks for and why
+  led         set the ESP32 status LED color
   version     print the version
   help        show this help
 
@@ -185,6 +216,7 @@ Global flags:
   --no-packages        never install packages
   --sandbox NAME       limit plan/apply/verify to one sandbox
   --timeout SECONDS    watchdog grace period (default 120)
+  --led-url URL        ESP32 LED base URL (default http://192.168.1.191)
 
 The toolkit refuses to apply a firewall or SSH change that could lock out
 the SSH session it is running in, unless --allow-lockout is given.

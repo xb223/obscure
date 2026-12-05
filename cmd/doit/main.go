@@ -108,6 +108,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return cmdExplain(ctx, g, out, cmdArgs, stderr)
 	case "led":
 		return cmdLED(g, cmdArgs, stdout, stderr)
+	case "jail":
+		return cmdJail(cmdArgs, stdout, stderr)
 	case "sandbox-run":
 		return cmdSandboxRun(cmdArgs, stderr)
 	default:
@@ -200,6 +202,7 @@ Commands:
   render      render managed files without touching the host
   explain     explain what the policy asks for and why
   led         set the ESP32 status LED color
+  jail        create, edit, start, stop, and delete application jails
   version     print the version
   help        show this help
 

@@ -1,0 +1,18 @@
+# Install this file as /etc/fail2ban/jail.local after replacing the
+# sender and recipient addresses.
+#
+# This configuration bans an IP address after three failed SSH attempts
+# within ten minutes. The ban lasts one hour and triggers an email alert.
+
+[DEFAULT]
+destemail = your@email.com
+sender = yourgmailaddress@gmail.com
+mta = sendmail
+
+[sshd]
+enabled = true
+backend = systemd
+maxretry = 3
+findtime = 10m
+bantime = 1h
+action = %(action_mw)s

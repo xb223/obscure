@@ -11,7 +11,7 @@
 set -eu
 
 RECIPIENT="$(awk -F= '/^owner_email=/ {print $2}' /etc/obscure/security-email)"
-SENDER="yourgmailaddress@gmail.com"
+SENDER="$RECIPIENT"
 HOSTNAME="$(hostname)"
 USER="${PAM_USER:-unknown}"
 IP="${PAM_RHOST:-unknown}"

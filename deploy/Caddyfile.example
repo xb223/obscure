@@ -1,0 +1,7 @@
+http://100.64.149.52:7681 {
+	bind 100.64.149.52
+	basic_auth {
+		admin REPLACE_WITH_HASH
+	}
+	reverse_proxy 127.0.0.1:7681
+}

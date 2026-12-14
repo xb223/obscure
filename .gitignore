@@ -39,3 +39,4 @@ coverage.*
 # State directories (created at runtime)
 /var/lib/obscure/
 /run/obscure/
+8821au-20210708/
